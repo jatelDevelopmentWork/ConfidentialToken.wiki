@@ -65,7 +65,7 @@
 
 ### 架构图
 
-![framework.png](./images/manual/framework.png)
+![framework.png](./images/framework.png)
 
 上述架构图中由如下模块组成
 
@@ -175,23 +175,23 @@ Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以�
 
 **铸币：** 由代币的发行方发起的增发交易（一种没有 input 的特殊转账交易）。
 
-![mint.png](./images/manual/mint.png)
+![mint.png](./images/mint.png)
 
 **销毁：** 由代币发行方发起的销毁一定数量的代币的交易（一种没有 output 的特殊转账交易）。
 
-![burn.png](./images/manual/burn.png)
+![burn.png](./images/burn.png)
 
 **转账：** 由普通用户发起的 input 总和 output 总和相等的交易。
 
-![transfer.png](./images/manual/transfer.png)
+![transfer.png](./images/transfer.png)
 
 **充值：** 充值，由普通用户发起的 input 总和小于 output 总和的特殊转账交易。差值经代币缩放因子处理后为实际从 ARC20 转入到隐私账户的代币数量，充值交易内部会从交易指定公开账户转账 ARC20 token 到 TokenManager 合约账户。
 
-![deposit.png](./images/manual/deposit.png)
+![deposit.png](./images/deposit.png)
 
 **提款：** 由普通用户发起的 input 总和大于 output 总和的特殊转账交易。差值经代币缩放因子处理后为实际从隐私账户 转出到 ARC20 代币数量，提款交易内部会从 TokenManager 合约账户转账 ARC20 token 到交易指定的公开账户。
 
-![withdraw.png](./images/manual/withdraw.png)
+![withdraw.png](./images/withdraw.png)
 
 ## 合约交易
 
@@ -199,31 +199,31 @@ Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以�
 
 交易分为 Proof, ExtraData, Signature 三部分，Proof 中保护有对 UTXO 证明与本次授权交易地址，ExtraData 为明文数据，Signature 为授权地址私钥进行签名，保证交易信息的完整性。
 
-![transaction_struct.png](./images/manual/transaction_struct.png)
+![transaction_struct.png](./images/transaction_struct.png)
 
 ### 合约交易证明构造过程
 
 **一：** 构造证明数据，证明数据交给零知识证明处理。数据结构如下：
 
-![raw_transaction.png](./images/manual/raw_transaction.png)
+![raw_transaction.png](./images/raw_transaction.png)
 
 根据证明入参，生成如下证明结果作为交易证明入参：
 
-![transaction_proof_output.png](./images/manual/transaction_proof_output.png)
+![transaction_proof_output.png](./images/transaction_proof_output.png)
 
 **二：** 不同类型的交易对应不同的附加数据，增加相应的附加数据，附加数据经过 RLP 编码后得到附加数据字节流。
 
 **TransferExtra** 对应转账、充值、提款三种类型交易。着重说下 depositSignature ，其是防止交易发送者不拥有 publicOwner 私钥，就将其 ARC20 代币转走。
 
-![extra_transaction.png](./images/manual/extra_transaction.png)
+![extra_transaction.png](./images/extra_transaction.png)
 
 **三：** 构造完整的机密交易信息，RLP 编码，授权地址对 RLP 编码后数据签名，进而得到完整的证明。
 
-![confidential_data.png](./images/manual/confidential_data.png)
+![confidential_data.png](./images/confidential_data.png)
 
 ### 合约执行流程
 
-![tx_sequence.png](./images/manual/tx_sequence.png)
+![tx_sequence.png](./images/tx_sequence.png)
 
 用户发送上述几种类型交易
 
@@ -341,7 +341,7 @@ Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以�
 
 注册表合约采用无私钥地址部署，保证后续没有人可以更改此合约。 注册表合约不支持合约升级。
 
-![register_deploy.png](./images/manual/register_deploy.png)
+![register_deploy.png](./images/register_deploy.png)
 
 **二：** 部署 MultiSign 多签合约，此合约用来管理 ACL 合约，后续升级都将通过多签合约进行。
 
@@ -349,27 +349,27 @@ Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以�
 
 **三：** 部署 ACL 控制管理合约，部署过程中会 clone 出 TokenManager 合约。TokenManager 合约和 ARC20 合约交互，转入转出 token 到 TokenManager 合约
 
-![acl_deploy.png](./images/manual/acl_deploy.png)
+![acl_deploy.png](./images/acl_deploy.png)
 
 **四：** 部署 Validator 验证合约或者 Storage 存储合约，这两个合约的部署流程是一样的，部署后都需要在 ACL 进行版本注册。
 
-![validator_storage_deploy.png](./images/manual/validator_storage_deploy.png)
+![validator_storage_deploy.png](./images/validator_storage_deploy.png)
 
 ### 官方合约升级
 
 #### ACL 合约升级
 
-![acl_update_struct.png](./images/manual/acl_update_struct.png)
+![acl_update_struct.png](./images/acl_update_struct.png)
 
 委员会通过 MultiSign 合约进行升级的部署，部署通过先部署模板合约以 clone 方式进行合约的升级，升级的 ACL 合约数据也一并迁移过去。升级后 ACL 会更新在 Registry 的注册信息，升级的过程是一笔交易，所以升级过程不会影响交易到调用方的使用。
 
-![acl_update.png](./images/manual/acl_update.png)
+![acl_update.png](./images/acl_update.png)
 
 #### Validator / Storage 合约升级
 
 ACL 合约对 Validator 和 Storage 合约进行版本控制，针对新特性、漏洞升级都会向 ACL 注册新版本，使用方可以根据自行需要，进行升级。一个新版本注册过程如图：
 
-![acl_validator_storage_update_struct.png](./images/manual/acl_validator_storage_update_struct.png)
+![acl_validator_storage_update_struct.png](./images/acl_validator_storage_update_struct.png)
 
 委员会确定新版本，通过 MultiSign 对 Validator/Storage 合约进行注册，注册信息存储 ACL，供使用方查找。后面章节会讲用户如何升级。
 
@@ -387,7 +387,7 @@ ACL 合约对 Validator 和 Storage 合约进行版本控制，针对新特性�
 
 隐私代币合约不属于在合约初期由官方进行部署的，这是由用户或项目发行方来发起部署的。
 
-![token_deploy.png](./images/manual/token_deploy.png)
+![token_deploy.png](./images/token_deploy.png)
 
 1. 发布者向注册合约请求获取 ACL 最新地址
 
@@ -403,7 +403,7 @@ ACL 合约对 Validator 和 Storage 合约进行版本控制，针对新特性�
 
 ### 隐私代币合约升级
 
-![token_upgrade.png](./images/manual/token_upgrade.png)
+![token_upgrade.png](./images/token_upgrade.png)
 
 1. 升级方向注册合约请求获取 ACL 最新地址
 
