@@ -2,6 +2,10 @@
 
 ## 目录
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
 - [前言](#%E5%89%8D%E8%A8%80)
 - [简介](#%E7%AE%80%E4%BB%8B)
 - [合约架构](#%E5%90%88%E7%BA%A6%E6%9E%B6%E6%9E%84)
@@ -32,6 +36,8 @@
         - [Validator / Storage 合约升级](#validator-storage-%E5%90%88%E7%BA%A6%E5%8D%87%E7%BA%A7)
     - [隐私代币合约部署](#%E9%9A%90%E7%A7%81%E4%BB%A3%E5%B8%81%E5%90%88%E7%BA%A6%E9%83%A8%E7%BD%B2)
     - [隐私代币合约升级](#%E9%9A%90%E7%A7%81%E4%BB%A3%E5%B8%81%E5%90%88%E7%BA%A6%E5%8D%87%E7%BA%A7)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## 前言
 
@@ -95,73 +101,75 @@
 
 ### 方案介绍
 
+    <script type="text/javascript" src="http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=default"></script>
+
 #### 密钥和票据
 
 借鉴 DKSAP（Dual-Key Stealth Address Protocol） 协议，用户的钱包需要包括两个密钥对，spending key-pair  和 viewing key-pair：
 
-- a spending key-pair: $`s_{sk}`$, $`s_{pk}`$; 用于授权一个交易。用户公开 $`s_{pk}`$。
+- a spending key-pair: $s_{sk}$, $s_{pk}$; 用于授权一个交易。用户公开 $s_{pk}$。
 
-- a viewing key-pair: $`v_{sk}`$, $`v_{pk}`$; 用于审计 / 查看一个或者多个票据。 用户公开 $`v_{pk}`$。
+- a viewing key-pair: $v_{sk}$, $v_{pk}$; 用于审计 / 查看一个或者多个票据。 用户公开 $v_{pk}$。
 
-当 payer 需要创建一个新的票据 (output note) 时，首先生成一个临时密钥 ephemeral key pair, $`(e_{sk},e_{pk})`$，用 payee 的 public viewing key $`v_{pk}`$ 一起生成一个 shared secret （采用 Diffie-Hellman key agreement 原理）。 随后，用 shared secret 和 payee 的 $`s_{pk}`$ 一起生成一个该新票据的 spending key-pair， 记为 $`nk`$ 。注：每个票据都有一个独立的 spending key-pair，该 spending key-pair 定义了该票据的 ownership, 谁知道该 spending key-pair 的私钥部分，谁就具有花费该票据的权利。
+当 payer 需要创建一个新的票据 (output note) 时，首先生成一个临时密钥 ephemeral key pair, $(e_{sk},e_{pk})$，用 payee 的 public viewing key $v_{pk}$ 一起生成一个 shared secret （采用 Diffie-Hellman key agreement 原理）。 随后，用 shared secret 和 payee 的 $s_{pk}$ 一起生成一个该新票据的 spending key-pair， 记为 $nk$ 。注：每个票据都有一个独立的 spending key-pair，该 spending key-pair 定义了该票据的 ownership, 谁知道该 spending key-pair 的私钥部分，谁就具有花费该票据的权利。
 
 #### DKSAP 的具体协议流程
 
-假设 Bob (payee) 的密钥为： spending key-pair: $`(s, S= g^s)`$, viewing key-pair: $`(v, V= g^v)`$； $`g`$ 为椭圆曲线群的生成元。
+假设 Bob (payee) 的密钥为： spending key-pair: $(s, S= g^s)$, viewing key-pair: $(v, V= g^v)$； $g$ 为椭圆曲线群的生成元。
 
-Alice (payer) 先生成一个临时密钥对 $`(r, g^r)`$,  然后将公钥 $`R=g^r`$ 部分与放入 Note 数据中进行公开。
+Alice (payer) 先生成一个临时密钥对 $(r, g^r)$,  然后将公钥 $R=g^r$ 部分与放入 Note 数据中进行公开。
 
-Alice 计算一个 shared secret: $`c = H(V^r)`$, $`H`$ 是一个满足密码安全的哈希函数。 这里由于采用了 ECDH 原理，另一方 Bob 也可以计算 $`c = H(R^v)`$。 Alice 计算本次交易中 Bob 的交易地址为：$`Q = S\cdot g^c`$。
+Alice 计算一个 shared secret: $c = H(V^r)$, $H$ 是一个满足密码安全的哈希函数。 这里由于采用了 ECDH 原理，另一方 Bob 也可以计算 $c = H(R^v)$。 Alice 计算本次交易中 Bob 的交易地址为：$Q = S\cdot g^c$。
 
-Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以根据每个 Note 中的 $`R`$，计算出相应的 shared secret，然后计算对应的 Note 接收地址 $`Q'`$，与每个 Note 的接收地址 $`Q`$ 进行比对，如果比对成功，则用 $`Q`$ 背后的私钥部分 $`c+s`$ 进行花费（签名），这里 $`g^{c+s} = S \cdot g^c`$。
+Bob 动态地检查链上交易，试图找到发送给他的 Note。他可以根据每个 Note 中的 $R$，计算出相应的 shared secret，然后计算对应的 Note 接收地址 $Q'$，与每个 Note 的接收地址 $Q$ 进行比对，如果比对成功，则用 $Q$ 背后的私钥部分 $c+s$ 进行花费（签名），这里 $g^{c+s} = S \cdot g^c$。
 
 #### Transfer 交易流程
 
-假设 Alice 需要转账给 Bob 7 XATP，且 Alice 总共拥有票据包括 $`N_1`$:5 XATP, $`N_2`$:3 XATP。在一个明文的 JoinSplit 交易里，$`N_1`$,$`N_2`$ 作为 input notes, Alice 会创建 $`N_3`$:7 XATP, $`N_4`$: 1 XATP, 且指定 $`N_3`$、$`N_4`$ 属主信息分别为 Bob 和 Alice。
+假设 Alice 需要转账给 Bob 7 XATP，且 Alice 总共拥有票据包括 $N_1$:5 XATP, $N_2$:3 XATP。在一个明文的 JoinSplit 交易里，$N_1$,$N_2$ 作为 input notes, Alice 会创建 $N_3$:7 XATP, $N_4$: 1 XATP, 且指定 $N_3$、$N_4$ 属主信息分别为 Bob 和 Alice。
 
-**一：** payer Alice 创建一个交易临时密钥对，JoinSplit key-pair：{$`j^A_{sk}`$, $`j^A_{pk}`$}。
+**一：** payer Alice 创建一个交易临时密钥对，JoinSplit key-pair：{$j^A_{sk}$, $j^A_{pk}$}。
 
 **二：** Alice 计算 input note commitments 如下：
 
-- $`cm_1 = Commitment (value_{N_1}, nk^{N1}_{pk})`$,  $`cm_2= Commitment (value_{N_2}, nk^{N2}_{pk})`$, 其中 $`nk^{N1}_{pk}`$ 是指票据 $`N_1`$ 的 note spending key 的公钥部分。
+- $cm_1 = Commitment (value_{N_1}, nk^{N1}_{pk})$,  $cm_2= Commitment (value_{N_2}, nk^{N2}_{pk})$, 其中 $nk^{N1}_{pk}$ 是指票据 $N_1$ 的 note spending key 的公钥部分。
 
-- Alice 计算每个 input note 的签名，以表示确实有权利花费。$`OwnerSig_1 = Sign_{sk^{N1}_{pk}}(cm1,j^A_{pk})`$, $`OwnerSig_2 = Sign_{sk^{N2}_{pk}}(cm2,j^A_{pk})`$。 其中 $`sk^{N1}_{pk}`$ 是票据 $`N_1`$ 的 note spending key 的私钥部分。 // 这里把 $`j^A_{pk}`$ 也扔到单个票据的签名里，表示每个票据的属主都认可当前的 JoinSplit key-pair 的拥有者。这样，不会造成攻击者伪造一个新的 JoinSplit key-pair， 在不改变交易数据的情况下，重新签名交易进行重放攻击。
+- Alice 计算每个 input note 的签名，以表示确实有权利花费。$OwnerSig_1 = Sign_{sk^{N1}_{pk}}(cm1,j^A_{pk})$, $OwnerSig_2 = Sign_{sk^{N2}_{pk}}(cm2,j^A_{pk})$。 其中 $sk^{N1}_{pk}$ 是票据 $N_1$ 的 note spending key 的私钥部分。 // 这里把 $j^A_{pk}$ 也扔到单个票据的签名里，表示每个票据的属主都认可当前的 JoinSplit key-pair 的拥有者。这样，不会造成攻击者伪造一个新的 JoinSplit key-pair， 在不改变交易数据的情况下，重新签名交易进行重放攻击。
 
 **三：** Alice 计算 output note commitments 如下：
 
-- $`cm_3 = Commitment (value_{N_3}, nk^{N3}_{pk})`$， $`cm_4 = Commitment (value_{N_4}, nk^{N4}_{pk})`$，其中 $`nk^{N3}_{pk}`$ 和 $`nk^{N4}_{pk}`$ 是 Alice 通过 DKSAP 协议以及 Bob 的公钥生成的 note spending key 的公钥部分。
+- $cm_3 = Commitment (value_{N_3}, nk^{N3}_{pk})$， $cm_4 = Commitment (value_{N_4}, nk^{N4}_{pk})$，其中 $nk^{N3}_{pk}$ 和 $nk^{N4}_{pk}$ 是 Alice 通过 DKSAP 协议以及 Bob 的公钥生成的 note spending key 的公钥部分。
 
-- Alice 会将 $`N_3`$ 和 $`N_4`$ 的临时密钥的公钥部分也公开，方便 payee 从链上找到属于自己的票据。即公开 $`e^{N_3}_{pk}`$, $`e^{N_4}_{pk}`$.
+- Alice 会将 $N_3$ 和 $N_4$ 的临时密钥的公钥部分也公开，方便 payee 从链上找到属于自己的票据。即公开 $e^{N_3}_{pk}$, $e^{N_4}_{pk}$.
 
-**四：** Alice 计算 public value $`publicValue`$。该变量是一个公开的数值，表示与外部账户系统 (ARC20 资产）的转入转出关系，即该值为正数时，表示有 $`publicValue`$ 数量的代币转出到外部账户 (sender's address)，如果该值为负数时，表示有 $`publicValue`$ 数量的代币从外部账户 (sender's address) 转入到隐私代币系统。例如一个典型的充值交易中的金额配平关系可能是形如：inputNotes = [], outputNotes = [1 XATP,2 XATP], publicValue = -3 ATP ，表示 sender 的 ATP 账户中会冻结 3 个代币，同时会创建 2 个 output Notes，其金额总和为 3 （假设 ATP : XATP = 1: 1)。
+**四：** Alice 计算 public value $publicValue$。该变量是一个公开的数值，表示与外部账户系统 (ARC20 资产）的转入转出关系，即该值为正数时，表示有 $publicValue$ 数量的代币转出到外部账户 (sender's address)，如果该值为负数时，表示有 $publicValue$ 数量的代币从外部账户 (sender's address) 转入到隐私代币系统。例如一个典型的充值交易中的金额配平关系可能是形如：inputNotes = [], outputNotes = [1 XATP,2 XATP], publicValue = -3 ATP ，表示 sender 的 ATP 账户中会冻结 3 个代币，同时会创建 2 个 output Notes，其金额总和为 3 （假设 ATP : XATP = 1: 1)。
 
-**五：** Alice 对上述数据进行签名，计算 $`TXSig = Sign_{j^A_{sk}}(Hash(m))`$. 其中 $`m`$ 为交易的完整数据，即 $`m=(cm_1, cm_2, OwnerSig_1, OwnerSig_2,cm_3, cm_4, e^{N_3}_{pk}, e^{N_4}_{pk}, nk^{N1}_{pk}, nk^{N2}_{pk}, nk^{N3}_{pk}, nk^{N4}_{pk}, publicValue)`$。 // 注意，本例中的 $`publicValue = 0`$，表示是一个隐私代币系统内部的纯粹转账。
+**五：** Alice 对上述数据进行签名，计算 $TXSig = Sign_{j^A_{sk}}(Hash(m))$. 其中 $m$ 为交易的完整数据，即 $m=(cm_1, cm_2, OwnerSig_1, OwnerSig_2,cm_3, cm_4, e^{N_3}_{pk}, e^{N_4}_{pk}, nk^{N1}_{pk}, nk^{N2}_{pk}, nk^{N3}_{pk}, nk^{N4}_{pk}, publicValue)$。 // 注意，本例中的 $publicValue = 0$，表示是一个隐私代币系统内部的纯粹转账。
 
-**六：** Alice 创建一个零知识证明 $`proof`$， 需要证明以下逻辑：
+**六：** Alice 创建一个零知识证明 $proof$， 需要证明以下逻辑：
 
-- $`cm_1`$ 和 $`cm_2`$ 里隐藏的金额 之和 =  $`cm_3`$ 和 $`cm_4`$ 里隐藏的金额 之和 + $`publicValue`$;
+- $cm_1$ 和 $cm_2$ 里隐藏的金额 之和 =  $cm_3$ 和 $cm_4$ 里隐藏的金额 之和 + $publicValue$;
 
 - 所有票据承诺的隐藏金额都是在一个合理的正数区间内； // 防止越界攻击
 
-- $`cm_3`$ 和 $`cm_4`$ 是正确的承诺代数结构。// 证明逻辑取决于具体的承诺方案。 这里不用检查 $`cm_1`$ 和 $`cm_2`$，是因为一定会有一笔前续的交易会检查，否则 $`N_1`$,$`N_2`$ 不会被写入 Note registry。
+- $cm_3$ 和 $cm_4$ 是正确的承诺代数结构。// 证明逻辑取决于具体的承诺方案。 这里不用检查 $cm_1$ 和 $cm_2$，是因为一定会有一笔前续的交易会检查，否则 $N_1$,$N_2$ 不会被写入 Note registry。
 
-**七：** Alice 将 ($`m, TXSig, j^A_{pk}`$ ,$`proof`$ ) 一起发送给合约。
+**七：** Alice 将 ($m, TXSig, j^A_{pk}$ ,$proof$ ) 一起发送给合约。
 
 **八：** 合约开始验证交易，逻辑如下（可根据实际需要调整验证顺序），如果有任一项校验失败，则拒绝执行交易：
 
-- 验签 $`TXSig`$；
+- 验签 $TXSig$；
 
-- 验签 $`OwnerSig_1`$, $`OwnerSig_2`$；
+- 验签 $OwnerSig_1$, $OwnerSig_2$；
 
-- 检查 $`cm_1`$, $`cm_2`$ 是否存在 Note registry 上；
+- 检查 $cm_1$, $cm_2$ 是否存在 Note registry 上；
 
-- 检查 $`cm_3`$,$`cm_4`$ 是否不存在 Note registry 上；
+- 检查 $cm_3$,$cm_4$ 是否不存在 Note registry 上；
 
-- 验证 $`proof`$，如果验证失败，则拒绝执行交易；// 这里我们省略了 ZK proof 相关的 public inputs， 取决于具体的算法细节；
+- 验证 $proof$，如果验证失败，则拒绝执行交易；// 这里我们省略了 ZK proof 相关的 public inputs， 取决于具体的算法细节；
 
-**九：** 如果上述验证均通过，则合约更新 Note registry 状态，即将 $`N_1, N_2`$ 销毁，并创建 $`N_3, N_4`$。每个票据要包括：票据承诺 $`cm`$，该票据的 note spending key 的公钥部分 $`nk_{pk}`$, 以及该票据的临时密钥的公钥部分 $`e_{pk}`$。
+**九：** 如果上述验证均通过，则合约更新 Note registry 状态，即将 $N_1, N_2$ 销毁，并创建 $N_3, N_4$。每个票据要包括：票据承诺 $cm$，该票据的 note spending key 的公钥部分 $nk_{pk}$, 以及该票据的临时密钥的公钥部分 $e_{pk}$。
 
-**十：**  如果上述验证均通过，还需要处理 $`publicValue`$ 对应数量的代币情况。如果 $`publicValue`$ 为正数，则合约将向 sender 的外部地址中解冻 $`publicValue`$ 数量的 ATP 代币；否则合约将从 sender 的外部地址冻结 $`publicValue`$ 数量的 ATP 代币。
+**十：**  如果上述验证均通过，还需要处理 $publicValue$ 对应数量的代币情况。如果 $publicValue$ 为正数，则合约将向 sender 的外部地址中解冻 $publicValue$ 数量的 ATP 代币；否则合约将从 sender 的外部地址冻结 $publicValue$ 数量的 ATP 代币。
 
 ## 模型定义
 
