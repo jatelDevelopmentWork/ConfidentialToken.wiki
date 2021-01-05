@@ -101,8 +101,6 @@
 
 ### 方案介绍
 
-    <script type="text/javascript" src="http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=default"></script>
-
 #### 密钥和票据
 
 借鉴 DKSAP（Dual-Key Stealth Address Protocol） 协议，用户的钱包需要包括两个密钥对，spending key-pair  和 viewing key-pair：
